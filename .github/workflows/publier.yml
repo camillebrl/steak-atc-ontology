@@ -1,0 +1,44 @@
+# Vérifie l'ontologie à chaque proposition (pull request) et ne publie la page
+# qu'à partir de la branche principale : rien n'est en ligne avant validation.
+name: Vérifier et publier
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      # contributions.json valide et entièrement appliqué ; le générateur tourne
+      - run: uv run apply_contributions.py --check
+      - run: uv run generate_exchanges.py -n 5000 --seed 0 --out echanges.jsonl
+
+  publier:
+    if: github.event_name != 'pull_request'
+    needs: verifier
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deploiement
+        uses: actions/deploy-pages@v4
