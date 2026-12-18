@@ -1,69 +1,85 @@
-# Ontologie des échanges contrôleur – pilote
+# Ontology of controller–pilot exchanges
 
-Une description complète, lisible par une machine, de ce qui se dit à la radio
-entre un contrôleur aérien et un pilote : 119 commandes rangées en 10 familles,
-leurs formulations des deux côtés, les valeurs qu'elles portent (plages, pas,
-façons de les prononcer), les conditions possibles, les règles de compatibilité
-entre commandes, les erreurs de collationnement, et la répartition réelle des
-valeurs par région d'Europe.
+A complete, machine-readable description of what is said over the radio between an
+air traffic controller and a pilot: 119 commands in 10 families, their wordings on
+both sides, the values they carry (ranges, steps, ways of saying them), the possible
+conditions, the compatibility rules between commands, the read-back errors, and the
+real distribution of values per region of Europe.
 
-Trois usages :
+Four uses:
 
-1. **Consulter** l'ontologie dans une page, sans rien connaître aux graphes de
-   connaissances.
-2. **Générer** des échanges synthétiques à partir du fichier de l'ontologie.
-3. **Proposer** une modification (formulation manquante, valeur fausse…), relue
-   avant d'être intégrée.
+1. **Browse** the ontology in a page, with no knowledge of knowledge graphs.
+2. **Explore near-homonyms**: which names and words said over the radio sound alike.
+3. **Generate** synthetic exchanges from the ontology file.
+4. **Suggest** an edit (missing wording, wrong value…), reviewed before it goes in.
 
-## Contenu du dossier
+## Content
 
-| Fichier | Rôle |
+| File | Role |
 |---|---|
-| `atc_ontology.owl` | l'ontologie, au format OWL 2 (RDF/XML) — la référence |
-| `atc_ontology.ttl` | la même, en syntaxe Turtle |
-| `index.html` + `ontology.js` | la page de consultation (`ontology.js` est une copie des faits du fichier OWL) |
-| `en.js` | table d'anglais de la page (les textes du fichier OWL sont en français ; la page les affiche en anglais) |
-| `generate_exchanges.py` | générateur d'échanges : un interprète qui exécute ce que décrit le fichier OWL |
-| `contributions.json` | modifications validées par le responsable |
-| `apply_contributions.py` | applique ces modifications au fichier OWL et vérifie le résultat |
-| `site.json` | adresse du dépôt et lien d'envoi des propositions |
+| `atc_ontology.owl` | the ontology, in OWL 2 (RDF/XML): the reference |
+| `atc_ontology.ttl` | the same, in Turtle |
+| `index.html` + `ontology.js` | the ontology page (`ontology.js` is a copy of the facts of the OWL file) |
+| `en.js` | English table of the page (the texts of the OWL file are in French; the page shows them in English) |
+| `homonyms/` | the "Homonyms" tab: page and data (`data.js`) |
+| `generate_exchanges.py` | exchange generator: an interpreter that runs what the OWL file describes |
+| `contributions.json` | edits approved by the maintainer |
+| `apply_contributions.py` | applies these edits to the OWL file and checks the result |
+| `site.json` | address of the repository and link for sending suggestions |
 
-## Consulter
+## Browse
 
-Ouvrir `index.html` dans un navigateur (aucun serveur n'est nécessaire). La
-page est en anglais. Elle s'ouvre sur le graphe de l'ontologie : un nœud par
-catégorie (échange, tour de parole, commande, formulation, valeur, règle…), une
-flèche par lien entre deux catégories. Cliquer un nœud ouvre sa fiche à droite et
-déplie ses voisins sur le graphe ; recliquer le replie ; fermer la fiche ramène
-au graphe d'accueil. La recherche trouve une fiche par son nom ou son contenu.
-Chaque valeur chiffrée a un graphique de répartition par région, avec choix de la
-région.
+Open `index.html` in a browser (no server needed). It opens on the graph of the
+ontology: one node per category (exchange, turn, command, wording, value, rule…), one
+arrow per link between two categories. Clicking a node opens its sheet on the right and
+unfolds its neighbours on the graph; clicking again folds them; closing the sheet goes
+back to the home graph. The search finds an entry by its name or its content. Every
+numeric value has a distribution chart per region, with a choice of region.
 
-## Générer des échanges
+## Near-homonyms
 
-Il faut [uv](https://docs.astral.sh/uv/) ; le script déclare lui-même sa seule
-dépendance (`rdflib`).
+The **Homonyms** tab shows which items of the ontology sound or look alike: waypoints,
+navaids, airline telephonies, stations, airports, and the words of the phraseology.
+Search an item to see its nearest neighbours as a graph; click a neighbour to move on.
+The overview counts the close pairs between categories.
+
+- **By sound**: [espeak-ng](https://github.com/espeak-ng/espeak-ng) (US English voice)
+  gives the phonemes, [panphon](https://github.com/dmort27/panphon) their articulatory
+  features. Distance = edit distance between the two phoneme sequences, where replacing
+  a sound costs the feature gap, divided by the length of the longer one.
+- **By spelling**: Levenshtein distance between the letters, divided the same way.
+- Each item keeps its 6 nearest neighbours per category, within a distance of 0.3.
+- Two spellings of the same name ("linden" / "lynden") are not linked: 337 pairs removed.
+
+There is one pronunciation per item, that of an English reader: no local pronunciation
+of a name. The distance says what sounds alike, not what a listener or a speech
+recogniser actually confuses.
+
+## Generate exchanges
+
+You need [uv](https://docs.astral.sh/uv/); the script declares its only dependency
+itself (`rdflib`).
 
 ```bash
-uv run generate_exchanges.py -n 20                       # 20 échanges, lisibles à l'écran
+uv run generate_exchanges.py -n 20                       # 20 exchanges, readable on screen
 uv run generate_exchanges.py -n 100000 --out echanges.jsonl
-uv run generate_exchanges.py --region fr_north -n 20     # trafic, stations, points et balises du Nord de la France
+uv run generate_exchanges.py --region fr_north -n 20     # traffic, stations, waypoints and navaids of northern France
 uv run generate_exchanges.py --list-regions
-uv run generate_exchanges.py --phase approach -n 20      # commandes d'une phase de vol
-uv run generate_exchanges.py --command DESCEND_FL -n 20  # commande principale imposée
-uv run generate_exchanges.py --error value -n 20         # une erreur de collationnement par échange
-uv run generate_exchanges.py --emergency mayday -n 20    # une déclaration d'urgence par échange
+uv run generate_exchanges.py --phase approach -n 20      # commands of one flight phase
+uv run generate_exchanges.py --command DESCEND_FL -n 20  # main command imposed
+uv run generate_exchanges.py --error value -n 20         # one read-back error per exchange
+uv run generate_exchanges.py --emergency mayday -n 20    # one emergency declaration per exchange
 ```
 
-**Lier la génération à une géographie.** `--region` choisit une des 38 régions
-d'Europe. Tout ce que l'ontologie sait de la région est alors utilisé : la
-répartition réelle des niveaux, altitudes, caps, QNH, vitesses, codes
-transpondeur, pistes, compagnies et aéroports (trafic ADS-B), et les stations
-de contrôle, points de navigation et balises situés dans la région. Sans
-`--region`, chaque valeur du domaine a la même chance et les registres sont
-ceux de toute l'Europe.
+**Tie the generation to a geography.** `--region` picks one of the 38 regions of
+Europe. Everything the ontology knows about the region is then used: the real
+distribution of levels, altitudes, headings, QNH, speeds, transponder codes, runways,
+airlines and airports (ADS-B traffic), and the control stations, waypoints and navaids
+located in the region. Without `--region`, every value of the domain is equally likely
+and the registers cover the whole of Europe.
 
-Exemples produits par `--seed 21 --region fr_north` :
+Examples given by `--seed 21 --region fr_north` (the script prints its labels in French:
+*Contrôleur* = controller, *Pilote* = pilot):
 
 ```
 Contrôleur : caen tower continue approach runway two six left Topswiss three papa quebec eight zero
@@ -76,100 +92,94 @@ Contrôleur : France Soleil five six uniform eight affirm descend to flight leve
 Pilote     : ok descending to flight level one zero zero France Soleil five six uniform eight
 ```
 
-Chaque ligne du fichier JSONL décrit un échange : le texte des deux tours
-(`atco_text`, `pilot_text`), l'indicatif, et pour chaque commande son nom, sa
-formulation, ses valeurs exactes et l'identifiant de sa fiche dans l'ontologie
-(`atco_labels`, `pilot_labels`), la condition éventuelle, l'erreur de
-collationnement simulée éventuelle.
+Each line of the JSONL file describes one exchange: the text of both turns (`atco_text`,
+`pilot_text`), the callsign, and for each command its name, its wording, its exact values
+and the identifier of its entry in the ontology (`atco_labels`, `pilot_labels`), the
+condition if any, the simulated read-back error if any.
 
-### Ce que le générateur lit dans l'ontologie
+### What the generator reads in the ontology
 
-Le script est un interprète : il ne contient ni commande, ni mot d'anglais
-aéronautique, ni fréquence. Il lit dans l'ontologie :
+The script is an interpreter: it holds no command, no word of aviation English, no
+frequency. It reads in the ontology:
 
-- **quoi dire** : les commandes et leur poids, les formulations, les
-  conditions, les éléments d'un tour (salutation, clôture, hésitation…) ;
-- **quelle valeur** : les plages, les registres (compagnies, points, balises,
-  stations, aéroports), les composantes d'une valeur composée (une piste = un
-  numéro et un côté), ses variantes pondérées, les répartitions et les
-  registres de chaque région ;
-- **comment la dire** : les tables de prononciation (chiffres, nombres,
-  alphabet phonétique), et pour chaque façon de dire la suite de ses morceaux
-  (« nombre de milliers, en un mot », puis « thousand »…) avec sa condition et
-  sa fréquence ;
-- **dans quel ordre** : les ordres possibles d'un tour de parole, position par
-  position ; la place de chaque élément qui s'y glisse (liaison « and »,
-  hésitation, demande de répétition), écrite sur la fiche de l'élément ;
-- **habitudes de prononciation** : « nine » dit « niner » par certains
-  locuteurs, rangé avec la table des chiffres ;
-- **en plus** : les précisions greffées à une commande (« or greater », « for
-  spacing », un taux vertical…), l'auto-correction du contrôleur, les
-  déclarations d'urgence (mayday, pan pan) et le remplissage de leurs phrases,
-  les erreurs de collationnement.
+- **what to say**: the commands and their weight, the wordings, the conditions, the
+  elements of a turn (greeting, closing, hesitation…);
+- **which value**: the ranges, the registers (airlines, waypoints, navaids, stations,
+  airports), the components of a compound value (a runway = a number and a side), its
+  weighted variants, the distributions and registers of each region;
+- **how to say it**: the pronunciation tables (digits, numbers, phonetic alphabet), and
+  for each way of saying, the sequence of its segments ("number of thousands, in one
+  word", then "thousand"…) with its condition and its frequency;
+- **in which order**: the possible orders of a turn, position by position; the place of
+  each element that slips in (linking "and", hesitation, request to repeat), written on
+  the sheet of the element;
+- **pronunciation habits**: "nine" said "niner" by some speakers, stored with the digit
+  table;
+- **on top**: the qualifiers attached to a command ("or greater", "for spacing", a
+  vertical rate…), the controller's self-correction, the emergency declarations (mayday,
+  pan pan) and how their sentences are filled in, the read-back errors.
 
-Modifier l'ontologie change donc ce qui est généré, sans toucher au script :
-ajouter un mot à une table, un morceau à une façon de dire, une position à un
-ordre de tour, une précision greffée.
+Editing the ontology therefore changes what is generated, without touching the script:
+add a word to a table, a segment to a way of saying, a position to a turn order, an
+attached qualifier.
 
-### Ce que le script sait faire
+### What the script can do
 
-Seulement exécuter ces descriptions : tirer au sort selon un poids, chercher un
-mot dans une table, calculer un quotient ou un reste, tester une condition,
-remplir un gabarit, mettre bout à bout. Pour quelques règles, il porte aussi le
-déroulé du raisonnement et lit dans l'ontologie les ensembles et les
-fréquences : le choix du collationnement du pilote (valeur seule, accusé sec,
-sens de virage), la composition de la chaîne de commandes, le choix d'une
-condition.
+Only run these descriptions: draw at random by weight, look up a word in a table, compute
+a quotient or a remainder, test a condition, fill in a template, join pieces. For a few
+rules it also carries the sequence of steps and reads the sets and the frequencies in the
+ontology: the choice of the pilot's read-back (value alone, bare acknowledgement, turn
+direction), the composition of the chain of commands, the choice of a condition.
 
-### Limites connues
+### Known limits
 
-Le générateur produit des échanges indépendants : il ne simule pas un vol
-entier (phases enchaînées, niveau et cap courants de l'avion). Ne sont pas
-encore produits : le premier appel du pilote (« passing … feet »), les tours
-réduits à un mot et les transmissions à deux avions (« break break »). Le
-poids des commandes est le même dans toutes les régions.
+The generator makes independent exchanges: it does not simulate a whole flight (chained
+phases, current level and heading of the aircraft). Not produced yet: the pilot's first
+call ("passing … feet"), one-word turns, and transmissions to two aircraft ("break
+break"). The weight of the commands is the same in every region.
 
-## Proposer une modification
+## Suggest an edit
 
-Sur la page, chaque fiche a un bouton **Proposer une modification** : on choisit
-la rubrique (formulations du contrôleur, valeurs possibles…), on écrit sa
-proposition, on l'envoie. Rien ne change sur la page à ce moment-là.
+On the page, every sheet has a **Suggest an edit** button: pick the section (controller
+wordings, possible values…), write the suggestion, send it. Nothing changes on the page
+at that point.
 
-Le responsable de l'ontologie relit la proposition. S'il l'accepte, il recopie
-la ligne préparée par la page dans `contributions.json`, puis lance :
+The maintainer of the ontology reviews the suggestion. If it is accepted, they copy the
+line prepared by the page into `contributions.json`, then run:
 
 ```bash
 uv run apply_contributions.py
 ```
 
-Le script applique la modification au fichier OWL, l'inscrit dans l'ontologie
-(catégorie « Modification validée », visible sur la page avec son auteur et sa
-date), régénère les données de la page, et fait tourner le générateur sur le
-résultat. Une entrée invalide arrête tout : rien n'est écrit.
+The script applies the edit to the OWL file, records it in the ontology (category
+"Modification validée", visible on the page with its author and date), regenerates the
+data of the page, and runs the generator on the result. An invalid entry stops
+everything: nothing is written.
 
-Modifications possibles :
+Possible edits (the names in `contributions.json` are in French, as in the OWL file:
+*ajouter* = add, *retirer* = remove, *corriger* = correct):
 
-| Rubrique (`relation`) | Sur quelle fiche (`cible`) | Actions |
+| Section (`relation`) | On which entry (`cible`) | Actions |
 |---|---|---|
-| `formuleePar`, `collationneePar` | une commande (`cmd_…`) | ajouter, retirer une formulation |
-| `porteCondition` | une commande ou un groupe (`grp_…`) | ajouter, retirer une condition |
-| `contientExpression`, `valeurDuRegistre` | une liste (`lex_…`, `reg_…`) | ajouter, retirer une valeur |
-| `valeursAdmises` | une plage numérique (`dom_…`) | ajouter, retirer une valeur |
-| `frequence`, `poids`, `valeur`… | toute fiche qui porte ce nombre | corriger |
+| `formuleePar`, `collationneePar` | a command (`cmd_…`) | add, remove a wording |
+| `porteCondition` | a command or a group (`grp_…`) | add, remove a condition |
+| `contientExpression`, `valeurDuRegistre` | a list (`lex_…`, `reg_…`) | add, remove a value |
+| `valeursAdmises` | a numeric range (`dom_…`) | add, remove a value |
+| `frequence`, `poids`, `valeur`… | any entry that carries this number | correct |
 
-## Sources des données
+## Data sources
 
-- **Répartitions par région** : trafic réel ADS-B collecté par
-  [adsb.lol](https://adsb.lol) ([données historiques](https://www.adsb.lol/docs/open-data/historical/),
-  licence ODbL 1.0), 91 jours de septembre 2025 à septembre 2026 (une semaine
-  par mois), agrégés par région.
-- **Pistes, aéroports, balises** : [OurAirports](https://ourairports.com).
-- **Compagnies, points de navigation, stations de contrôle** : registres
-  cités sur chaque fiche de liste (rubrique « défini dans »).
+- **Distributions per region**: real ADS-B traffic collected by
+  [adsb.lol](https://adsb.lol) ([historical data](https://www.adsb.lol/docs/open-data/historical/),
+  ODbL 1.0 licence), 91 days from September 2025 to September 2026 (one week per month),
+  aggregated per region.
+- **Runways, airports, navaids**: [OurAirports](https://ourairports.com).
+- **Airlines, waypoints, control stations**: registers named on the sheet of each list
+  (section "defined in").
 
 ## Licence
 
-À préciser par le responsable du projet avant publication : code, ontologie et
-données n'ont pas forcément la même licence. Les répartitions par région sont
-dérivées des données adsb.lol, sous licence ODbL 1.0 (citer la source, garder
-la même licence pour une base dérivée).
+To be stated by the project owner before publication: code, ontology and data do not
+necessarily have the same licence. The distributions per region derive from adsb.lol
+data, under the ODbL 1.0 licence (cite the source, keep the same licence for a derived
+database).

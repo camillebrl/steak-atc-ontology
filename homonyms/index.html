@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATC near-homonyms</title>
+<meta name="claude:search" content="Graph of items said over the radio in air traffic control that sound or look alike: waypoints, navaids, airline telephonies, stations, airports and phraseology. Search an item to see its nearest neighbours as a node-link graph or on a radar screen whose radius is the distance, and move from neighbour to neighbour. A fold-out panel redoes the distance on a real pair (espeak-ng, panphon). An overview counts close pairs between categories. Confusion explorer, near-homonyms, phonetic knowledge graph.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600&family=Charis+SIL:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: three columns (settings · graph or radar · sheet of the selected item).
+   Navy ink on cool paper; colour is kept for the eight categories. */
+:root {
+  --bg: #eef1f4;
+  --panel: #ffffff;
+  --ink: #18212b;
+  --muted: #5b6875;
+  --line: #d3dae1;
+  --accent: #0f4c81;
+  --accent-soft: #e2ecf5;
+  --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600;
+  --c5: #ee7fac; --c6: #008a17; --c7: #6a4ce2; --c8: #ec4647;
+  --font-body: "Barlow", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Barlow Semi Condensed", "Barlow", "Segoe UI", system-ui, sans-serif;
+  --font-ipa: "Charis SIL", "Doulos SIL", "Gentium Plus", "Noto Serif", "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0f1419; --panel: #191d22; --ink: #e9eef3; --muted: #97a4b1; --line: #2c3742;
+    --accent: #86bdec; --accent-soft: #1d2b3a;
+    --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05;
+    --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1419; --panel: #191d22; --ink: #e9eef3; --muted: #97a4b1; --line: #2c3742;
+  --accent: #86bdec; --accent-soft: #1d2b3a;
+  --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05;
+  --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 400 15px/1.45 var(--font-body); display: flex; flex-direction: column; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ipa { font-family: var(--font-ipa); font-size: 1.04em; }
+.num { font-variant-numeric: tabular-nums; }
+
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+header h1 { font: 600 20px/1.1 var(--font-display); margin: 0; letter-spacing: .01em; text-wrap: balance; }
+header .count { color: var(--muted); font-size: 13px; }
+.search { position: relative; flex: 1 1 260px; max-width: 460px; }
+.search input { width: 100%; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.results { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0; max-height: 60vh; overflow: auto; margin: 0; padding: 4px; list-style: none; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }
+.results li { display: flex; align-items: baseline; gap: 8px; padding: 5px 8px; border-radius: 4px; cursor: pointer; }
+.results li[aria-selected="true"], .results li:hover { background: var(--accent-soft); }
+.results .ipa { color: var(--muted); margin-left: auto; }
+.btn { padding: 7px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr) 380px; gap: 12px; padding: 12px 16px 16px; }
+section, aside { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; min-height: 0; overflow: auto; }
+aside { padding: 14px; display: flex; flex-direction: column; gap: 16px; }
+h2 { font: 600 13px/1.2 var(--font-display); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { padding: 7px 4px; border: 0; background: transparent; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--panel); font-weight: 500; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label, .check { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.field input[type="range"] { width: 100%; accent-color: var(--accent); }
+.field select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); width: 100%; }
+.cats { display: flex; flex-direction: column; gap: 2px; }
+.cats label { display: grid; grid-template-columns: auto auto 1fr auto; gap: 8px; align-items: center; padding: 3px 0; cursor: pointer; }
+.cats .n { color: var(--muted); font-size: 13px; }
+.check { justify-content: flex-start; align-items: center; cursor: pointer; }
+.mark { display: inline-block; width: 11px; height: 11px; border-radius: 50%; flex: none; }
+.mark.sq { border-radius: 2px; }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+.legend { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.legend span { display: flex; align-items: center; gap: 8px; }
+.legend svg { flex: none; }
+
+#stage { position: relative; display: flex; flex-direction: column; overflow: auto; }
+.trail { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); min-height: 44px; font-size: 13px; color: var(--muted); }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink); cursor: pointer; font-size: 13px; }
+.chip:hover { border-color: var(--accent); }
+.chip.here { background: var(--accent-soft); border-color: var(--accent); cursor: default; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex: 1 1 240px; }
+.viewctl { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-left: auto; color: var(--ink); }
+.viewctl .seg button { padding: 4px 14px; }
+.how { border-bottom: 1px solid var(--line); font-size: 14px; flex: none; }
+.how summary { padding: 8px 14px; cursor: pointer; color: var(--accent); font-weight: 500; }
+.how-body { padding: 2px 14px 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 10px 14px; }
+.how-note { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 13px; }
+.how-note b { color: var(--ink); }
+.flow { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 8px; padding: 12px; min-width: 0; }
+.flow h3 { font: 600 13px/1.2 var(--font-display); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.box { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; background: var(--bg); text-align: center; overflow-x: auto; }
+.box.res { background: var(--accent-soft); border-color: var(--accent); }
+.arrow { display: flex; gap: 10px; align-items: baseline; padding: 5px 0 5px 16px; color: var(--muted); font-size: 13px; }
+.arrow::before { content: "↓"; font-size: 17px; line-height: 1; color: var(--accent); }
+.arrow b { color: var(--ink); font-weight: 600; }
+table.align { border-collapse: collapse; margin: 0 auto; }
+table.align td { padding: 1px 7px; text-align: center; min-width: 24px; }
+table.align tr.c td { font: 400 12px var(--font-body); color: var(--muted); font-variant-numeric: tabular-nums; }
+table.align td.diff { font-weight: 700; box-shadow: inset 0 -2px 0 var(--accent); }
+table.align tr.c td.diff { color: var(--ink); }
+#radar { flex: 1 0 320px; min-height: 320px; width: 100%; display: block; }
+#pgraph { width: 100%; height: 460px; display: block; border: 1px solid var(--line); border-radius: 8px; }
+.plot .link { stroke: var(--muted); opacity: .5; }
+.plot .node.far text { font-size: 11.5px; fill: var(--muted); }
+.plot text { font-family: var(--font-body); fill: var(--ink); }
+.plot .ring { fill: none; stroke: var(--line); }
+.plot .ringlab { fill: var(--muted); font-size: 11px; }
+.plot .spoke { stroke: var(--muted); stroke-width: 1.2; }
+.plot .chord { stroke: var(--muted); stroke-width: 1; opacity: .16; }
+.plot .node { cursor: pointer; }
+.plot .node text { font-size: 13px; paint-order: stroke; stroke: var(--panel); stroke-width: 3.5px; stroke-linejoin: round; }
+.plot .node.center text { font: 600 16px var(--font-display); }
+.plot .node.dim { opacity: .25; }
+.plot .node.hot text { font-weight: 600; }
+#overview { flex: 1; min-height: 0; padding: 16px; overflow: auto; display: flex; flex-direction: column; gap: 18px; }
+#overview > * { flex: none; }
+#overview p { margin: 0; max-width: 65ch; }
+.matrix { border-collapse: separate; border-spacing: 2px; font-size: 13px; }
+.matrix th { font-weight: 500; text-align: left; padding: 3px 8px 3px 0; white-space: nowrap; }
+.matrix thead th { vertical-align: bottom; padding: 0 0 4px; text-align: center; }
+.matrix td { padding: 0; }
+.matrix td button { width: 100%; min-width: 62px; padding: 7px 6px; border: 1px solid transparent; border-radius: 4px; background: var(--bg); cursor: pointer; text-align: right; position: relative; overflow: hidden; }
+.matrix td button i { position: absolute; inset: 0; background: var(--accent); }
+.matrix td button b { position: relative; font-weight: 500; }
+.matrix td button[aria-pressed="true"] { border-color: var(--ink); }
+.matrix td button:hover { border-color: var(--accent); }
+.tablewrap { overflow-x: auto; }
+.same { display: flex; flex-wrap: wrap; gap: 6px; }
+
+#detail { padding: 0; display: flex; flex-direction: column; }
+.card { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.card h3 { font: 600 26px/1.1 var(--font-display); margin: 0; overflow-wrap: anywhere; }
+.card .ipa.big { font-size: 20px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { display: inline-flex; align-items: center; gap: 6px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 4px; font-size: 13px; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 13px; }
+dt { color: var(--muted); }
+dd { margin: 0; overflow-wrap: anywhere; }
+table.list { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.list th { position: sticky; top: 0; background: var(--panel); text-align: left; font: 600 12px var(--font-display); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); padding: 8px 8px 6px; border-bottom: 1px solid var(--line); }
+table.list td { padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+table.list tbody tr { cursor: pointer; }
+table.list tbody tr:hover, table.list tbody tr.hot { background: var(--accent-soft); }
+table.list td.d { text-align: right; white-space: nowrap; }
+table.list td .who { display: inline-flex; align-items: baseline; gap: 6px; }
+.bar { display: inline-block; width: 34px; height: 4px; margin-left: 6px; background: var(--line); border-radius: 2px; vertical-align: middle; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+.empty { padding: 24px 16px; color: var(--muted); }
+#tip { position: fixed; z-index: 30; pointer-events: none; max-width: 300px; padding: 8px 10px; background: var(--ink); color: var(--panel); border-radius: 6px; font-size: 13px; line-height: 1.35; }
+#tip .ipa { display: block; }
+[hidden] { display: none !important; }
+
+@media (max-width: 1100px) {
+  html, body { height: auto; }
+  main { grid-template-columns: minmax(0, 1fr); }
+  section, aside { overflow: visible; }
+  #radar { min-height: 420px; height: 70vw; max-height: 620px; flex: none; }
+}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* tokens of the ontology page */
+:root { --bg: #f3f5f8; --ink: #16212e; --muted: #5a6777; --line: #d6dde6; --accent: #0b6e99; --accent-soft: #e2f0f6;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; --font-display: "IBM Plex Sans Condensed", "Arial Narrow", sans-serif; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0f151c; --panel: #17202a; --ink: #e5ebf1; --muted: #93a1b2; --line: #2b3745; --accent: #5cb8e0; --accent-soft: #16303d; } }
+:root[data-theme="dark"] { --bg: #0f151c; --panel: #17202a; --ink: #e5ebf1; --muted: #93a1b2; --line: #2b3745; --accent: #5cb8e0; --accent-soft: #16303d; }
+.tabs { display: flex; gap: 2px; align-self: stretch; margin: -10px 0; }
+.tabs a { display: flex; align-items: center; padding: 0 12px; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; }
+.tabs a:hover { color: var(--ink); }
+.tabs a[aria-current] { color: var(--accent); font-weight: 500; border-bottom-color: var(--accent); }
+@media (max-width: 700px) { .tabs { margin: 0; min-height: 34px; } }
+dd a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>ATC near-homonyms</h1>
+  <nav class="tabs" aria-label="Pages"><a href="../index.html">Ontology</a><a href="index.html" aria-current="page">Homonyms</a></nav>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search an item: lapro, lufthansa, squawk…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="results" aria-label="Search an item">
+    <ul id="results" class="results" role="listbox" hidden></ul>
+  </div>
+  <button id="home" class="btn" type="button">Overview</button>
+  <span id="count" class="count"></span>
+</header>
+<main>
+  <aside aria-label="Settings">
+    <div>
+      <h2>Distance</h2>
+      <div class="seg" role="group" aria-label="Distance used">
+        <button id="mode-p" type="button" aria-pressed="true">By sound</button>
+        <button id="mode-g" type="button" aria-pressed="false">By spelling</button>
+      </div>
+      <p class="hint" id="mode-hint" style="margin-top:6px"></p>
+    </div>
+    <div class="field">
+      <label for="maxd"><span>Maximum distance</span><span id="maxd-v" class="num"></span></label>
+      <input id="maxd" type="range" min="50" max="400" step="10" value="300">
+    </div>
+    <div>
+      <h2>Categories</h2>
+      <div id="cats" class="cats"></div>
+    </div>
+    <label class="check"><input id="cross" type="checkbox"> <span>Only between different categories</span></label>
+    <div class="field">
+      <label for="region"><span>Region (waypoints, navaids, stations)</span></label>
+      <select id="region"></select>
+    </div>
+    <div class="field">
+      <label for="shown"><span>Neighbours drawn</span><span id="shown-v" class="num"></span></label>
+      <input id="shown" type="range" min="8" max="60" step="1" value="28">
+    </div>
+    <div class="legend" aria-label="Legend">
+      <span><i class="mark" style="background:var(--muted)"></i> circle: proper name</span>
+      <span><i class="mark sq" style="background:var(--muted)"></i> square: phraseology</span>
+      <span><svg width="26" height="6"><line x1="0" y1="3" x2="26" y2="3" stroke="currentColor" stroke-width="1.6"/></svg> close on both distances</span>
+      <span><svg width="26" height="6"><line x1="0" y1="3" x2="26" y2="3" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 3"/></svg> close on the one shown only</span>
+    </div>
+    <p class="hint" id="params"></p>
+  </aside>
+
+  <section id="stage" aria-label="Graph">
+    <div class="trail">
+      <div id="trail" class="chips"></div>
+      <div id="viewctl" class="viewctl">
+        <label class="check"><input id="deep" type="checkbox" checked> <span>Neighbours of neighbours</span></label>
+        <div class="seg" role="group" aria-label="Drawing">
+          <button id="view-graph" type="button" aria-pressed="true">Graph</button>
+          <button id="view-radar" type="button" aria-pressed="false">Radar</button>
+        </div>
+      </div>
+    </div>
+    <details id="how" class="how"><summary>How it is computed</summary><div id="how-body" class="how-body"></div></details>
+    <svg id="radar" class="plot" role="img" aria-label="Neighbours of the selected item"></svg>
+    <div id="overview" hidden></div>
+  </section>
+
+  <section id="detail" aria-label="Sheet"></section>
+</main>
+<div id="tip" hidden></div>
+
+<script src="data.js"></script>
+<script>
+"use strict";
+var CAT_VARS = ["--c1", "--c2", "--c3", "--c4", "--c5", "--c6", "--c7", "--c8"];
+var META, N = 0, FORM = [], IPA = [], CAT, SRC = [], REG = [], RAW = [], INDEX = {};
+var EA, EB, EP, EG, OFF, ADJ, PROPER_MASK = 0, REGIONAL_MASK = 0;
+var state = { sel: -1, mode: "p", maxd: 300, catMask: 255, cross: false, region: -1, shown: 28, cell: null, trail: [],
+  view: "graph", deep: true, firstPair: null };
+var $ = function (id) { return document.getElementById(id); };
+
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+function fmt(d) { return (d / 1000).toFixed(2); }
+function catsOf(mask) { var out = []; for (var c = 0; c < META.categories.length; c++) if (mask & (1 << c)) out.push(c); return out; }
+function color(c) { return "var(" + CAT_VARS[c % CAT_VARS.length] + ")"; }
+function isPhrase(i) { return (CAT[i] & PROPER_MASK) === 0; }
+function mark(i) {
+  var cs = catsOf(CAT[i]);
+  return '<i class="mark' + (isPhrase(i) ? " sq" : "") + '" style="background:' + color(cs[0]) +
+    (cs.length > 1 ? ";box-shadow:0 0 0 2px " + color(cs[1]) : "") + '"></i>';
+}
+function slug(i) { return "e-" + FORM[i].replace(/ /g, "-"); }
+
+function nodeOk(i) {
+  if ((CAT[i] & state.catMask) === 0) return false;
+  if (state.region < 0 || REG[i].indexOf(state.region) >= 0) return true;
+  return (CAT[i] & ~REGIONAL_MASK) !== 0;      /* outside the region: kept if it has a role without region */
+}
+function dist(e) { return state.mode === "p" ? EP[e] : EG[e]; }
+function edgeOk(e) {
+  if (dist(e) > state.maxd) return false;
+  if (state.cross && (CAT[EA[e]] & CAT[EB[e]]) !== 0) return false;
+  return nodeOk(EA[e]) && nodeOk(EB[e]);
+}
+function neighbors(i) {
+  var out = [];
+  for (var k = OFF[i]; k < OFF[i + 1]; k++) {
+    var e = ADJ[k];
+    if (edgeOk(e)) out.push({ j: EA[e] === i ? EB[e] : EA[e], e: e, d: dist(e) });
+  }
+  out.sort(function (x, y) { return x.d - y.d || (EP[x.e] + EG[x.e]) - (EP[y.e] + EG[y.e]) || x.j - y.j; });
+  return out;
+}
+
+/* ---------- loading ---------- */
+function load() {
+  var get = function (f) { return fetch(f).then(function (r) { if (!r.ok) throw new Error(f + " : " + r.status); return r.json(); }); };
+  /* in the ontology site the data come in data.js, so that the page also opens without a server */
+  var data = window.HOMONYMS ? Promise.resolve(window.HOMONYMS) : Promise.all([get("meta.json"), get("nodes.json"), get("edges.json")]);
+  data.then(function (res) {
+    META = res[0];
+    var nodes = res[1], edges = res[2];
+    N = nodes.length;
+    CAT = new Uint16Array(N);
+    for (var i = 0; i < N; i++) {
+      var n = nodes[i];
+      FORM.push(n[0]); IPA.push(n[1]); CAT[i] = n[2]; SRC.push(n[3]); REG.push(n[4]); RAW.push(n[5]);
+      INDEX[n[0]] = i;
+    }
+    META.categories.forEach(function (c, k) {
+      if (c.family === "nom_propre") PROPER_MASK |= 1 << k;
+      if (c.key === "waypoint" || c.key === "navaid" || c.key === "station") REGIONAL_MASK |= 1 << k;
+    });
+    var M = edges.length;
+    EA = new Int32Array(M); EB = new Int32Array(M); EP = new Uint16Array(M); EG = new Uint16Array(M);
+    OFF = new Int32Array(N + 1);
+    for (var e = 0; e < M; e++) {
+      EA[e] = edges[e][0]; EB[e] = edges[e][1]; EP[e] = edges[e][2]; EG[e] = edges[e][3];
+      OFF[EA[e] + 1]++; OFF[EB[e] + 1]++;
+    }
+    for (i = 0; i < N; i++) OFF[i + 1] += OFF[i];
+    ADJ = new Int32Array(2 * M);
+    var fill = OFF.slice(0, N);
+    for (e = 0; e < M; e++) { ADJ[fill[EA[e]]++] = e; ADJ[fill[EB[e]]++] = e; }
+    setup();
+  }).catch(function (err) {
+    $("detail").innerHTML = '<p class="empty">Data not found (' + esc(err.message) + '). Run <code>python -m proximity_graph.build</code>, then serve the <code>ui/</code> folder over HTTP.</p>';
+  });
+}
+
+function setup() {
+  var p = META.params;
+  state.maxd = Math.min(300, Math.round(p.max_dist * 1000));
+  $("maxd").max = Math.round(p.max_dist * 1000);
+  $("maxd").value = state.maxd;
+  $("count").textContent = N.toLocaleString("en-US") + " items · " + EA.length.toLocaleString("en-US") + " links";
+  $("params").textContent = "Computed on " + p.date + ": voice " + p.voice + ", " + p.k +
+    " nearest neighbours per category, distance ≤ " + p.max_dist + "."
+    + (p.spelling_variants_removed ? " " + p.spelling_variants_removed + " links removed: two spellings of the same name." : "");
+  var counts = META.categories.map(function () { return 0; });
+  for (var i = 0; i < N; i++) catsOf(CAT[i]).forEach(function (c) { counts[c]++; });
+  $("cats").innerHTML = META.categories.map(function (c, k) {
+    return '<label><input type="checkbox" id="cat-' + k + '" data-k="' + k + '" checked>' +
+      '<i class="mark' + (c.family === "nom_propre" ? "" : " sq") + '" style="background:' + color(k) + '"></i>' +
+      "<span>" + esc(c.label) + '</span><span class="n num">' + counts[k].toLocaleString("en-US") + "</span></label>";
+  }).join("");
+  $("region").innerHTML = '<option value="-1">All</option>' + META.regions.map(function (r, k) {
+    return '<option value="' + k + '">' + esc(r[1]) + "</option>";
+  }).join("");
+  $("cats").addEventListener("change", function () {
+    var m = 0;
+    META.categories.forEach(function (_, k) { if ($("cat-" + k).checked) m |= 1 << k; });
+    state.catMask = m; render();
+  });
+  $("mode-p").addEventListener("click", function () { setMode("p"); });
+  $("mode-g").addEventListener("click", function () { setMode("g"); });
+  $("maxd").addEventListener("input", function () { state.maxd = +this.value; render(); });
+  $("shown").addEventListener("input", function () { state.shown = +this.value; render(); });
+  $("cross").addEventListener("change", function () { state.cross = this.checked; render(); });
+  $("region").addEventListener("change", function () { state.region = +this.value; render(); });
+  $("home").addEventListener("click", function () { go(-1); });
+  setupSearch();
+  window.addEventListener("hashchange", fromHash);
+  $("view-graph").addEventListener("click", function () { setView("graph"); });
+  $("view-radar").addEventListener("click", function () { setView("radar"); });
+  $("deep").addEventListener("change", function () { state.deep = this.checked; render(); });
+  /* the open panel changes the room left for the drawing */
+  $("how").addEventListener("toggle", function () { if (state.sel >= 0) drawPlot(); });
+  window.addEventListener("resize", function () { if (state.sel >= 0) drawPlot(); else drawPairGraph(); });
+  fromHash();
+}
+function setMode(m) {
+  state.mode = m;
+  $("mode-p").setAttribute("aria-pressed", m === "p");
+  $("mode-g").setAttribute("aria-pressed", m === "g");
+  render();
+}
+function setView(v) {
+  state.view = v;
+  $("view-graph").setAttribute("aria-pressed", v === "graph");
+  $("view-radar").setAttribute("aria-pressed", v === "radar");
+  render();
+}
+function drawPlot() { if (state.view === "radar") drawRadar(); else drawGraph(); }
+function fromHash() {
+  var h = decodeURIComponent(location.hash.replace(/^#/, ""));
+  var i = h.indexOf("e-") === 0 ? INDEX[h.slice(2).replace(/-/g, " ")] : undefined;
+  select(i === undefined ? -1 : i);
+}
+function go(i) {
+  var h = i < 0 ? "" : "#" + slug(i);
+  if (location.hash === h || (i < 0 && !location.hash)) { select(i); return; }
+  try { location.hash = h; } catch (err) { select(i); }
+  if (location.hash !== h && !(i < 0 && !location.hash)) select(i);
+}
+function select(i) {
+  state.sel = i;
+  if (i >= 0) {
+    state.trail = state.trail.filter(function (x) { return x !== i; });
+    state.trail.push(i);
+    if (state.trail.length > 8) state.trail.shift();
+  }
+  render();
+}
+
+/* ---------- search ---------- */
+function setupSearch() {
+  var q = $("q"), box = $("results"), hits = [], cur = -1;
+  function close() { box.hidden = true; q.setAttribute("aria-expanded", "false"); cur = -1; }
+  function show() {
+    var s = q.value.trim().toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]/g, "");
+    if (!s) { close(); return; }
+    var pre = [], mid = [];
+    for (var i = 0; i < N && pre.length < 40; i++) {
+      var at = FORM[i].indexOf(s);
+      if (at === 0) pre.push(i); else if (at > 0 && mid.length < 40) mid.push(i);
+    }
+    pre.sort(function (a, b) { return FORM[a].length - FORM[b].length; });
+    hits = pre.concat(mid).slice(0, 40);
+    box.innerHTML = hits.length ? hits.map(function (i, k) {
+      return '<li role="option" id="hit-' + k + '" data-i="' + i + '" aria-selected="false">' + mark(i) +
+        "<span>" + esc(FORM[i]) + '</span><span class="ipa">' + esc(IPA[i]) + "</span></li>";
+    }).join("") : '<li class="hint">No item contains “' + esc(s) + "”.</li>";
+    box.hidden = false; q.setAttribute("aria-expanded", "true"); cur = -1;
+  }
+  function pick(i) { q.value = ""; close(); go(i); }
+  q.addEventListener("input", show);
+  q.addEventListener("focus", show);
+  q.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape") { close(); return; }
+    if (box.hidden || !hits.length) return;
+    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+      ev.preventDefault();
+      cur = (cur + (ev.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length;
+      Array.prototype.forEach.call(box.children, function (li, k) { li.setAttribute("aria-selected", k === cur); });
+      box.children[cur].scrollIntoView({ block: "nearest" });
+    } else if (ev.key === "Enter") { ev.preventDefault(); pick(hits[cur < 0 ? 0 : cur]); }
+  });
+  box.addEventListener("mousedown", function (ev) {
+    var li = ev.target.closest("li[data-i]");
+    if (li) { ev.preventDefault(); pick(+li.dataset.i); }
+  });
+  q.addEventListener("blur", function () { setTimeout(close, 120); });
+}
+
+/* ---------- rendering ---------- */
+function render() {
+  $("maxd-v").textContent = fmt(state.maxd);
+  $("shown-v").textContent = state.shown;
+  $("mode-hint").textContent = state.mode === "p"
+    ? "Phonemes: replacing a sound costs the articulation gap between the two."
+    : "Letters: Levenshtein distance, spaces ignored.";
+  var over = state.sel < 0;
+  $("radar").style.display = over ? "none" : "";
+  $("overview").hidden = !over;
+  $("viewctl").hidden = over;
+  $("deep").parentNode.hidden = state.view === "radar";
+  drawTrail();
+  if (over) { drawOverview(); } else { drawPlot(); drawDetail(); }
+  drawHow();
+}
+function drawTrail() {
+  var html = state.trail.length ? "<span>Trail</span>" : "<span>Pick an item: search, table or graph.</span>";
+  html += state.trail.map(function (i) {
+    return '<button type="button" class="chip' + (i === state.sel ? " here" : "") + '" data-i="' + i + '">' + mark(i) + esc(FORM[i]) + "</button>";
+  }).join("");
+  $("trail").innerHTML = html;
+}
+document.addEventListener("click", function (ev) {
+  var el = ev.target.closest("[data-i]");
+  if (el && !el.closest("#results")) go(+el.dataset.i);
+});
+
+function tagList(i) {
+  return catsOf(CAT[i]).map(function (c) {
+    return '<span class="tag"><i class="mark' + (META.categories[c].family === "nom_propre" ? "" : " sq") +
+      '" style="background:' + color(c) + '"></i>' + esc(META.categories[c].label) + "</span>";
+  }).join("");
+}
+function drawDetail() {
+  var i = state.sel, nb = neighbors(i);
+  var src = SRC[i].map(function (s) { return META.sources[s]; });
+  var srcHtml = src.slice(0, 10).map(function (s) { 
+      var id = '<span class="hint">(atc:' + esc(s[0]) + ")</span>";
+      /* same rule as the entry addresses of the ontology page */
+      return (window.HOMONYMS ? '<a href="../index.html#e-' + s[0].toLowerCase().replace(/[^a-z0-9]+/g, "-") + '">' + esc(s[1]) + "</a> " : esc(s[1]) + " ") + id; }).join("<br>") +
+    (src.length > 10 ? '<br><span class="hint">and ' + (src.length - 10) + " more</span>" : "");
+  var html = '<div class="card"><h3>' + esc(FORM[i]) + '</h3><div class="ipa big">/' + esc(IPA[i]) + '/</div><div class="tags">' + tagList(i) + "</div><dl>" +
+    (RAW[i].length ? "<dt>Register</dt><dd>" + RAW[i].map(esc).join("<br>") + "</dd>" : "") +
+    (REG[i].length ? "<dt>Regions</dt><dd>" + REG[i].map(function (r) { return esc(META.regions[r][1]); }).join(" · ") + "</dd>" : "") +
+    "<dt>Ontology</dt><dd>" + srcHtml + "</dd></dl></div>";
+  if (!nb.length) {
+    html += '<p class="empty">No neighbour within ' + fmt(state.maxd) + " with these settings. Raise the maximum distance or tick more categories.</p>";
+  } else {
+    html += '<table class="list"><thead><tr><th>' + nb.length + " neighbour" + (nb.length > 1 ? "s" : "") +
+      '</th><th>IPA</th><th title="phonetic distance">Sound</th><th title="spelling distance">Spelling</th></tr></thead><tbody>' +
+      nb.map(function (x) { return row(x.j, x.e); }).join("") + "</tbody></table>";
+  }
+  $("detail").innerHTML = html;
+}
+function bar(d) { return '<span class="bar"><i style="width:' + Math.max(0, 100 - d / 5).toFixed(0) + '%"></i></span>'; }
+function row(j, e) {
+  return '<tr data-i="' + j + '" data-hot="' + j + '"><td><span class="who">' + mark(j) + esc(FORM[j]) + '</span></td><td class="ipa">' + esc(IPA[j]) +
+    '</td><td class="d num">' + fmt(EP[e]) + bar(EP[e]) + '</td><td class="d num">' + fmt(EG[e]) + bar(EG[e]) + "</td></tr>";
+}
+
+/* ---------- radar: the radius is the distance ---------- */
+function drawRadar() {
+  var svg = $("radar"), box = svg.getBoundingClientRect();
+  var W = Math.max(320, box.width), H = Math.max(320, box.height), cx = W / 2, cy = H / 2;
+  var R0 = 54, R = Math.max(110, Math.min(W / 2 - 96, H / 2 - 26));
+  var i = state.sel, nb = neighbors(i).slice(0, state.shown), scale = state.maxd;
+  var rad = function (d) { return R0 + (R - R0) * d / scale; };
+  var s = '<title>Neighbours of ' + esc(FORM[i]) + "</title>";
+  var step = scale <= 150 ? 50 : 100;
+  for (var d = step; d <= scale; d += step) {
+    s += '<circle class="ring" cx="' + cx + '" cy="' + cy + '" r="' + rad(d).toFixed(1) + '"/>' +
+      '<text class="ringlab num" x="' + (cx + 4) + '" y="' + (cy - rad(d) - 3).toFixed(1) + '">' + fmt(d) + "</text>";
+  }
+  s += '<circle class="ring" stroke-dasharray="2 4" cx="' + cx + '" cy="' + cy + '" r="' + R0 + '"/>';
+  /* golden angle: two neighbours of close ranks (so close radii) land far apart */
+  var pos = {}, shown = {};
+  nb.forEach(function (x, k) {
+    var a = -Math.PI / 2 + k * 2.399963, r = rad(x.d);
+    pos[x.j] = [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+    shown[x.j] = x;
+  });
+  nb.forEach(function (x) {                       /* chords: neighbours close to each other */
+    for (var k = OFF[x.j]; k < OFF[x.j + 1]; k++) {
+      var e = ADJ[k], o = EA[e] === x.j ? EB[e] : EA[e];
+      if (o > x.j && shown[o] && edgeOk(e))
+        s += '<line class="chord" data-a="' + x.j + '" data-b="' + o + '" x1="' + pos[x.j][0].toFixed(1) + '" y1="' + pos[x.j][1].toFixed(1) + '" x2="' + pos[o][0].toFixed(1) + '" y2="' + pos[o][1].toFixed(1) + '"/>';
+    }
+  });
+  nb.forEach(function (x) {
+    var other = state.mode === "p" ? EG[x.e] : EP[x.e];
+    s += '<line class="spoke"' + (other <= state.maxd ? "" : ' stroke-dasharray="4 3"') + ' x1="' + cx + '" y1="' + cy + '" x2="' + pos[x.j][0].toFixed(1) + '" y2="' + pos[x.j][1].toFixed(1) + '"/>';
+  });
+  nb.forEach(function (x) { s += nodeSvg(x.j, pos[x.j][0], pos[x.j][1], pos[x.j][0] < cx, false, x.e, false); });
+  s += nodeSvg(i, cx, cy, false, true, -1, false);
+  if (!nb.length) s += '<text x="' + cx + '" y="' + (cy + 60) + '" text-anchor="middle" class="ringlab" style="font-size:13px">No neighbour within ' + fmt(scale) + "</text>";
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  svg.setAttribute("aria-label", "Neighbours of " + FORM[i] + "; the radius is the distance");
+  svg.innerHTML = s;
+}
+
+/* ---------- graph: a link = two close items, the closer the shorter ---------- */
+function edgeBetween(a, b) {
+  for (var k = OFF[a]; k < OFF[a + 1]; k++) { var e = ADJ[k]; if (EA[e] === b || EB[e] === b) return e; }
+  return -1;
+}
+function linkLen(e) { return 38 + 150 * dist(e) / state.maxd; }
+function forceLayout(n, links, W, H, pin) {
+  /* springs on the links, repulsion between all nodes (stronger sideways: labels are wide), pull to
+     the centre; fixed number of steps, so the same drawing every time */
+  var x = new Float64Array(n), y = new Float64Array(n), fx = new Float64Array(n), fy = new Float64Array(n);
+  var AX = 1.9, K = 60, i, j, it, dx, dy, d, f;
+  for (i = 0; i < n; i++) { d = 30 * Math.sqrt(i); x[i] = d * Math.cos(i * 2.399963); y[i] = d * Math.sin(i * 2.399963); }
+  for (it = 0; it < 340; it++) {
+    for (i = 0; i < n; i++) { fx[i] = -x[i] * 0.012; fy[i] = -y[i] * 0.022; }
+    for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) {
+      dx = (x[i] - x[j]) / AX; dy = y[i] - y[j];
+      d = Math.sqrt(dx * dx + dy * dy) + 0.01; f = Math.min(40, K * K / (d * d)) / d;
+      fx[i] += dx * f * AX; fy[i] += dy * f; fx[j] -= dx * f * AX; fy[j] -= dy * f;
+    }
+    for (i = 0; i < links.length; i++) {
+      var a = links[i].a, b = links[i].b;
+      dx = x[b] - x[a]; dy = y[b] - y[a]; d = Math.sqrt(dx * dx + dy * dy) + 0.01; f = (d - links[i].len) * 0.16 / d;
+      fx[a] += dx * f; fy[a] += dy * f; fx[b] -= dx * f; fy[b] -= dy * f;
+    }
+    var cap = 16 * (1 - it / 340) + 0.4;
+    for (i = 0; i < n; i++) {
+      d = Math.sqrt(fx[i] * fx[i] + fy[i] * fy[i]);
+      if (d > cap) { fx[i] *= cap / d; fy[i] *= cap / d; }
+      x[i] += fx[i]; y[i] += fy[i];
+    }
+    if (pin >= 0) { x[pin] = 0; y[pin] = 0; }
+  }
+  var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (i = 0; i < n; i++) { x0 = Math.min(x0, x[i]); x1 = Math.max(x1, x[i]); y0 = Math.min(y0, y[i]); y1 = Math.max(y1, y[i]); }
+  var sx = Math.min(1.5, (W - 190) / Math.max(1, x1 - x0)), sy = Math.min(1.5, (H - 64) / Math.max(1, y1 - y0));
+  for (i = 0; i < n; i++) { x[i] = W / 2 + (x[i] - (x0 + x1) / 2) * sx; y[i] = H / 2 + (y[i] - (y0 + y1) / 2) * sy; }
+  return { x: x, y: y };
+}
+function plotSvg(ids, links, pos, center, depth) {
+  var s = "", n = ids.length, mx = new Float64Array(n), deg = new Float64Array(n);
+  links.forEach(function (l) {
+    var other = state.mode === "p" ? EG[l.e] : EP[l.e];
+    s += '<line class="link" data-a="' + ids[l.a] + '" data-b="' + ids[l.b] + '" stroke-width="' + (0.7 + 1.6 * (1 - dist(l.e) / state.maxd)).toFixed(2) + '"' +
+      (other <= state.maxd ? "" : ' stroke-dasharray="4 3"') + ' x1="' + pos.x[l.a].toFixed(1) + '" y1="' + pos.y[l.a].toFixed(1) + '" x2="' + pos.x[l.b].toFixed(1) + '" y2="' + pos.y[l.b].toFixed(1) + '"/>';
+    mx[l.a] += pos.x[l.b]; mx[l.b] += pos.x[l.a]; deg[l.a]++; deg[l.b]++;
+  });
+  ids.forEach(function (j, k) {
+    if (k === center) return;
+    /* the label goes on the side away from the node's neighbours */
+    var left = deg[k] ? pos.x[k] < mx[k] / deg[k] : false;
+    s += nodeSvg(j, pos.x[k], pos.y[k], left, false, center >= 0 ? edgeBetween(ids[center], j) : -1, depth ? depth[j] === 2 : false);
+  });
+  if (center >= 0) s += nodeSvg(ids[center], pos.x[center], pos.y[center], false, true, -1, false);
+  return s;
+}
+function drawGraph() {
+  var svg = $("radar"), box = svg.getBoundingClientRect();
+  var W = Math.max(320, box.width), H = Math.max(320, box.height);
+  var i = state.sel, nb = neighbors(i).slice(0, state.shown), ids = [i], depth = {}, at = {}, links = [];
+  depth[i] = 0;
+  nb.forEach(function (x) { ids.push(x.j); depth[x.j] = 1; });
+  if (state.deep) nb.forEach(function (x) {            /* two new neighbours per neighbour */
+    var more = neighbors(x.j), c = 0;
+    for (var k = 0; k < more.length && c < 2 && ids.length < 100; k++)
+      if (depth[more[k].j] === undefined) { depth[more[k].j] = 2; ids.push(more[k].j); c++; }
+  });
+  ids.forEach(function (j, k) { at[j] = k; });
+  /* skeleton: every link of the centre, and for each other node its two shortest links. The
+     neighbourhood of a five-letter waypoint is almost a clique, unreadable if all is drawn */
+  var kept = {};
+  ids.forEach(function (a) {
+    var mine = [];
+    for (var k = OFF[a]; k < OFF[a + 1]; k++) {
+      var e = ADJ[k], o = EA[e] === a ? EB[e] : EA[e];
+      if (at[o] !== undefined && edgeOk(e)) mine.push(e);
+    }
+    mine.sort(function (p, q) { return dist(p) - dist(q) || p - q; });
+    (a === i ? mine : mine.slice(0, 2)).forEach(function (e) { kept[e] = 1; });
+  });
+  Object.keys(kept).forEach(function (e) { e = +e; links.push({ a: at[EA[e]], b: at[EB[e]], e: e, len: linkLen(e) }); });
+  var pos = forceLayout(ids.length, links, W, H, 0);
+  var s = "<title>Graph of the neighbours of " + esc(FORM[i]) + "</title>" + plotSvg(ids, links, pos, 0, depth);
+  if (!nb.length) s += '<text x="' + W / 2 + '" y="' + (H / 2 + 60) + '" text-anchor="middle" class="ringlab" style="font-size:13px">No neighbour within ' + fmt(state.maxd) + "</text>";
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  svg.setAttribute("aria-label", "Graph of the neighbours of " + FORM[i] + "; a link joins two close items");
+  svg.innerHTML = s;
+}
+var pairEdges = [];
+function drawPairGraph() {
+  var svg = $("pgraph");
+  if (!svg) return;
+  var W = Math.max(320, svg.getBoundingClientRect().width), H = 460, ids = [], at = {}, links = [];
+  pairEdges.forEach(function (e) {
+    [EA[e], EB[e]].forEach(function (j) { if (at[j] === undefined) { at[j] = ids.length; ids.push(j); } });
+    links.push({ a: at[EA[e]], b: at[EB[e]], e: e, len: linkLen(e) });
+  });
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  svg.innerHTML = ids.length ? plotSvg(ids, links, forceLayout(ids.length, links, W, H, -1), -1, null) : "";
+}
+
+/* ---------- how it is computed: the computation redone on a real pair ---------- */
+var TRAITS = { syl: "syllabic", son: "sonorant", cons: "consonantal", cont: "continuant", delrel: "affricate", lat: "lateral", nas: "nasal",
+  strid: "strident", voi: "voiced", sg: "aspirated", cg: "glottalised", ant: "anterior", cor: "coronal", distr: "distributed", lab: "labial",
+  hi: "high", lo: "low", back: "back", round: "rounded", velaric: "velaric", tense: "tense", long: "long", hitone: "high tone", hireg: "high register" };
+var SEGS = {}, PIDX = null, PMAX = 1;
+function segsOf(i) {
+  if (SEGS[i]) return SEGS[i];
+  var P = META.phon, t = IPA[i], out = [], k, n;
+  if (P.overrides[i]) return (SEGS[i] = P.overrides[i]);
+  if (!PIDX) { PIDX = {}; P.inventory.forEach(function (s, q) { PIDX[s] = q; PMAX = Math.max(PMAX, s.length); }); }
+  for (k = 0; k < P.strip.length; k++) t = t.split(P.strip[k]).join("");
+  P.replace.forEach(function (r) { t = t.split(r[0]).join(r[1]); });
+  for (k = 0; k < t.length;) {
+    for (n = Math.min(PMAX, t.length - k); n > 0; n--) if (typeof PIDX[t.substr(k, n)] === "number") break;
+    if (n > 0) { out.push(t.substr(k, n)); k += n; } else k++;
+  }
+  return (SEGS[i] = out);
+}
+function traitGap(a, b) {
+  var P = META.phon, va = P.vectors[PIDX[a]], vb = P.vectors[PIDX[b]], g = 0, names = [];
+  for (var k = 0; k < va.length; k++) if (va[k] !== vb[k]) { g += Math.abs(va[k] - vb[k]) / 2; names.push(TRAITS[P.features[k]] || P.features[k]); }
+  return { gap: g, cost: Math.min(1, g / P.scale), names: names };
+}
+function align(A, B, cost) {
+  var la = A.length, lb = B.length, D = [], i, j, c;
+  for (i = 0; i <= la; i++) { D.push(new Float64Array(lb + 1)); D[i][0] = i; }
+  for (j = 0; j <= lb; j++) D[0][j] = j;
+  for (i = 1; i <= la; i++) for (j = 1; j <= lb; j++)
+    D[i][j] = Math.min(D[i - 1][j] + 1, D[i][j - 1] + 1, D[i - 1][j - 1] + cost(A[i - 1], B[j - 1]));
+  var cols = [];
+  for (i = la, j = lb; i > 0 || j > 0;) {
+    c = i > 0 && j > 0 ? cost(A[i - 1], B[j - 1]) : 9;
+    if (i > 0 && j > 0 && Math.abs(D[i][j] - D[i - 1][j - 1] - c) < 1e-9) { cols.unshift([A[i - 1], B[j - 1], c]); i--; j--; }
+    else if (i > 0 && Math.abs(D[i][j] - D[i - 1][j] - 1) < 1e-9) { cols.unshift([A[i - 1], null, 1]); i--; }
+    else { cols.unshift([null, B[j - 1], 1]); j--; }
+  }
+  return { cols: cols, total: D[la][lb], len: Math.max(la, lb, 1) };
+}
+function f2(x) { return (Math.round(x * 100) / 100).toFixed(2); }
+function alignTable(al, ipa) {
+  var row = function (k, cls) {
+    return '<tr class="' + cls + '">' + al.cols.map(function (c) {
+      var v = k < 2 ? (c[k] === null ? "–" : esc(c[k])) : (c[2] ? f2(c[2]) : "·");
+      return "<td" + (c[2] ? ' class="diff"' : "") + ">" + v + "</td>";
+    }).join("") + "</tr>";
+  };
+  return '<table class="align' + (ipa ? " ipa" : "") + '">' + row(0, "") + row(1, "") + row(2, "c") + "</table>";
+}
+function drawHow() {
+  if (!META.phon) { $("how").hidden = true; return; }
+  var pair = null, nb = state.sel >= 0 ? neighbors(state.sel) : [];
+  if (nb.length) pair = [state.sel, nb[0].j];
+  else if (state.firstPair) pair = state.firstPair;
+  else pair = INDEX.lapro !== undefined && INDEX.labro !== undefined ? [INDEX.lapro, INDEX.labro] : [0, 1];
+  var a = pair[0], b = pair[1];
+  var ph = align(segsOf(a), segsOf(b), function (x, y) { return x === y ? 0 : traitGap(x, y).cost; });
+  var gr = align(FORM[a].replace(/ /g, "").split(""), FORM[b].replace(/ /g, "").split(""), function (x, y) { return x === y ? 0 : 1; });
+  var worst = null;
+  ph.cols.forEach(function (c) { if (c[0] !== null && c[1] !== null && c[2] > 0 && (!worst || c[2] > worst[2])) worst = c; });
+  var sub = worst || ["p", "b", traitGap("p", "b").cost], g = traitGap(sub[0], sub[1]);
+  var why = '<span class="ipa">' + esc(sub[0]) + " → " + esc(sub[1]) + "</span>: " + g.gap + (g.gap > 1 ? " features (" : " feature (") + g.names.slice(0, 3).join(", ") +
+    (g.names.length > 3 ? "…" : "") + ") ÷ " + META.phon.scale + " = " + f2(g.cost) + (g.gap > META.phon.scale ? " (capped at 1)" : "");
+  var both = "<b>" + esc(FORM[a]) + "</b> · <b>" + esc(FORM[b]) + "</b>";
+  $("how-body").innerHTML =
+    '<p class="how-note">Example: ' + both + ". Distance = cost of the differences ÷ length of the longer sequence (0 = identical, 1 = nothing in common).</p>" +
+    '<div class="flow"><h3>By sound</h3>' +
+      '<div class="box">' + both + "</div>" +
+      '<div class="arrow"><span><b>espeak-ng</b> · speech synthesiser: its English pronunciation rules give the sounds of each word</span></div>' +
+      '<div class="box ipa">/' + esc(IPA[a]) + "/ · /" + esc(IPA[b]) + "/</div>" +
+      '<div class="arrow"><span><b>panphon</b> · table of 24 features per sound (voiced, nasal, labial…)</span></div>' +
+      '<div class="box">' + alignTable(ph, true) + "</div>" +
+      '<div class="arrow"><span>replaced sound = differing features ÷ ' + META.phon.scale + " · " + why + " · added or removed sound = 1</span></div>" +
+      '<div class="box res">' + f2(ph.total) + " ÷ " + ph.len + " sounds = <b>" + f2(ph.total / ph.len) + "</b></div></div>" +
+    '<div class="flow"><h3>By spelling</h3>' +
+      '<div class="box">' + both + "</div>" +
+      '<div class="arrow"><span><b>no library</b> · the letters, spaces ignored</span></div>' +
+      '<div class="box">' + alignTable(gr, false) + "</div>" +
+      '<div class="arrow"><span>replaced, added or removed letter = 1 (Levenshtein)</span></div>' +
+      '<div class="box res">' + f2(gr.total) + " ÷ " + gr.len + " letters = <b>" + f2(gr.total / gr.len) + "</b></div></div>";
+}
+function nodeSvg(j, x, y, left, center, e, far) {
+  var cs = catsOf(CAT[j]), r = center ? 10 : (far ? 5 : 6.5), fill = color(cs[0]);
+  var ring = cs.length > 1 ? ' stroke="' + color(cs[1]) + '" stroke-width="3"' : ' stroke="var(--panel)" stroke-width="2"';
+  var shape = isPhrase(j)
+    ? '<rect x="' + (x - r).toFixed(1) + '" y="' + (y - r).toFixed(1) + '" width="' + 2 * r + '" height="' + 2 * r + '" rx="2" fill="' + fill + '"' + ring + "/>"
+    : '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r + '" fill="' + fill + '"' + ring + "/>";
+  var label = center
+    ? '<text x="' + x.toFixed(1) + '" y="' + (y - 16).toFixed(1) + '" text-anchor="middle">' + esc(FORM[j]) + "</text>"
+    : '<text x="' + (x + (left ? -11 : 11)).toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="' + (left ? "end" : "start") + '">' + esc(FORM[j]) + "</text>";
+  return '<g class="node' + (center ? " center" : "") + (far ? " far" : "") + '" tabindex="0" role="button" data-hot="' + j + '" data-e="' + e + '"' + (center ? "" : ' data-i="' + j + '"') +
+    ' aria-label="' + esc(FORM[j]) + '"><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="15" fill="transparent"/>' + shape + label + "</g>";
+}
+
+/* hover: tooltip, and cross-highlighting graph ↔ table */
+function hot(j) {
+  Array.prototype.forEach.call(document.querySelectorAll("#radar .node"), function (g) {
+    var k = +g.dataset.hot, linked = j < 0 || k === j || k === state.sel;
+    if (j >= 0 && !linked) for (var q = OFF[j]; q < OFF[j + 1]; q++) { var e = ADJ[q]; if ((EA[e] === k || EB[e] === k) && edgeOk(e)) { linked = true; break; } }
+    g.classList.toggle("dim", !linked);
+    g.classList.toggle("hot", k === j);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("#radar .chord, #radar .link"), function (l) {
+    l.style.opacity = j < 0 ? "" : (+l.dataset.a === j || +l.dataset.b === j ? ".9" : ".06");
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("#detail tr[data-hot]"), function (tr) { tr.classList.toggle("hot", +tr.dataset.hot === j); });
+}
+function tipFor(g, ev) {
+  var j = +g.dataset.hot, e = +g.dataset.e, tip = $("tip");
+  tip.innerHTML = "<strong>" + esc(FORM[j]) + '</strong><span class="ipa">/' + esc(IPA[j]) + "/</span>" +
+    catsOf(CAT[j]).map(function (c) { return esc(META.categories[c].label); }).join(" · ") +
+    (e >= 0 ? "<br>sound " + fmt(EP[e]) + " · spelling " + fmt(EG[e]) : "");
+  tip.hidden = false;
+  var x = Math.min(window.innerWidth - tip.offsetWidth - 8, ev.clientX + 14), y = ev.clientY + 16;
+  if (y + tip.offsetHeight > window.innerHeight - 8) y = ev.clientY - tip.offsetHeight - 10;
+  tip.style.left = Math.max(8, x) + "px"; tip.style.top = Math.max(8, y) + "px";
+}
+document.addEventListener("mousemove", function (ev) {
+  var g = ev.target.closest ? ev.target.closest(".plot .node") : null;
+  if (g) { tipFor(g, ev); } else { $("tip").hidden = true; }
+});
+document.addEventListener("mouseover", function (ev) {
+  var el = ev.target.closest ? ev.target.closest("#radar .node, #detail tr[data-hot]") : null;
+  if (state.sel >= 0) hot(el ? +el.dataset.hot : -1);
+});
+document.addEventListener("keydown", function (ev) {
+  var g = ev.target.closest ? ev.target.closest(".plot .node[data-i]") : null;
+  if (g && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); go(+g.dataset.i); }
+});
+
+/* ---------- overview ---------- */
+function drawOverview() {
+  var C = META.categories.length, counts = [], c, d, e;
+  for (c = 0; c < C * C; c++) counts.push(0);
+  for (e = 0; e < EA.length; e++) {
+    if (!edgeOk(e)) continue;
+    var ca = catsOf(CAT[EA[e]] & state.catMask), cb = catsOf(CAT[EB[e]] & state.catMask), seen = {};
+    for (c = 0; c < ca.length; c++) for (d = 0; d < cb.length; d++) {
+      var lo = Math.min(ca[c], cb[d]), hi = Math.max(ca[c], cb[d]);
+      if (!seen[lo * C + hi]) { seen[lo * C + hi] = 1; counts[lo * C + hi]++; }
+    }
+  }
+  var max = Math.max.apply(null, counts.concat([1]));
+  if (!state.cell || !counts[state.cell[0] * C + state.cell[1]]) {
+    state.cell = null;
+    var prefer = [[0, 5], [2, 5], [0, 7], [0, 2], [0, 1], [0, 0]];
+    for (c = 0; c < prefer.length && !state.cell; c++) if (counts[prefer[c][0] * C + prefer[c][1]]) state.cell = prefer[c];
+    for (c = 0; c < C * C && !state.cell; c++) if (counts[c]) state.cell = [Math.floor(c / C), c % C];
+  }
+  var short = META.categories.map(function (k) { return k.short; });
+  var html = "<div><h2>Close pairs between categories</h2><p>Number of pairs within " + fmt(state.maxd) + " " +
+    (state.mode === "p" ? "by sound" : "by spelling") + ". Pick a cell to list its pairs, closest first.</p></div>" +
+    '<div class="tablewrap"><table class="matrix"><thead><tr><th></th>' + short.map(function (l, k) {
+      return '<th><i class="mark' + (META.categories[k].family === "nom_propre" ? "" : " sq") + '" style="background:' + color(k) + '" title="' + esc(l) + '"></i></th>';
+    }).join("") + "</tr></thead><tbody>";
+  for (c = 0; c < C; c++) {
+    html += '<tr><th><i class="mark' + (META.categories[c].family === "nom_propre" ? "" : " sq") + '" style="background:' + color(c) + '"></i> ' + esc(short[c]) + "</th>";
+    for (d = 0; d < C; d++) {
+      var n = counts[Math.min(c, d) * C + Math.max(c, d)];
+      if (d < c) { html += "<td></td>"; continue; }
+      var on = state.cell && state.cell[0] === c && state.cell[1] === d;
+      html += '<td><button type="button" data-cell="' + c + "," + d + '" aria-pressed="' + on + '" title="' + esc(short[c]) + " × " + esc(short[d]) + '"' + (n ? "" : " disabled") +
+        '><i style="opacity:' + (n ? (0.06 + 0.34 * Math.log(1 + n) / Math.log(1 + max)).toFixed(3) : 0) + '"></i><b class="num">' + (n ? n.toLocaleString("en-US") : "·") + "</b></button></td>";
+    }
+    html += "</tr>";
+  }
+  html += "</tbody></table></div>";
+  html += '<div><h2>Graph of the 30 closest pairs of the cell</h2><svg id="pgraph" class="plot" role="img" aria-label="Graph of the closest pairs of the selected cell"></svg></div>';
+  var both = [];
+  for (var i = 0; i < N && both.length < 400; i++) if ((CAT[i] & PROPER_MASK) && (CAT[i] & ~PROPER_MASK) && nodeOk(i)) both.push(i);
+  if (both.length) {
+    html += "<div><h2>Same form, two roles</h2><p>" + both.length + " forms are both a proper name and phraseology: distance zero, nothing to compute.</p>" +
+      '<div class="same" style="margin-top:8px">' + both.map(function (i) { return '<button type="button" class="chip" data-i="' + i + '">' + mark(i) + esc(FORM[i]) + "</button>"; }).join("") + "</div></div>";
+  }
+  $("overview").innerHTML = html;
+  drawPairs(short);
+}
+function drawPairs(short) {
+  var box = $("detail");
+  pairEdges = []; state.firstPair = null;
+  if (!state.cell) { box.innerHTML = '<p class="empty">No pair within ' + fmt(state.maxd) + " with these settings.</p>"; drawPairGraph(); return; }
+  var c = state.cell[0], d = state.cell[1], list = [];
+  for (var e = 0; e < EA.length; e++) {
+    if (!edgeOk(e)) continue;
+    var a = CAT[EA[e]], b = CAT[EB[e]];
+    if (((a >> c) & 1 && (b >> d) & 1) || ((a >> d) & 1 && (b >> c) & 1)) list.push(e);
+  }
+  list.sort(function (x, y) { return dist(x) - dist(y) || (EP[x] + EG[x]) - (EP[y] + EG[y]) || x - y; });
+  var total = list.length;
+  pairEdges = list.slice(0, 30);
+  if (total) state.firstPair = [EA[list[0]], EB[list[0]]];
+  drawPairGraph();
+  list = list.slice(0, 300);
+  box.innerHTML = '<div class="card"><h3 style="font-size:20px">' + esc(short[c]) + " × " + esc(short[d]) + '</h3><p class="hint">' +
+    total.toLocaleString("en-US") + " pairs" + (total > 300 ? ", the 300 closest below" : "") + ". Click an item to see its neighbours.</p></div>" +
+    '<table class="list"><thead><tr><th>Pair</th><th title="phonetic distance">Sound</th><th title="spelling distance">Spelling</th></tr></thead><tbody>' +
+    list.map(function (e) {
+      var x = EA[e], y = EB[e];
+      if (!((CAT[x] >> c) & 1)) { var t = x; x = y; y = t; }
+      return "<tr><td>" + pairCell(x) + pairCell(y) + '</td><td class="d num">' + fmt(EP[e]) + '</td><td class="d num">' + fmt(EG[e]) + "</td></tr>";
+    }).join("") + "</tbody></table>";
+}
+function pairCell(i) {
+  return '<div class="who" data-i="' + i + '" style="display:flex">' + mark(i) + "<span>" + esc(FORM[i]) + '</span><span class="ipa" style="color:var(--muted)">/' + esc(IPA[i]) + "/</span></div>";
+}
+document.addEventListener("click", function (ev) {
+  var b = ev.target.closest("[data-cell]");
+  if (b) { state.cell = b.dataset.cell.split(",").map(Number); drawOverview(); drawHow(); }
+});
+
+load();
+</script>
+</body>
+</html>

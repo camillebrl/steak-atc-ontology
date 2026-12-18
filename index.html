@@ -46,6 +46,11 @@ button, input { font: inherit; color: inherit; }
 header.top { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; padding: 9px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
 header.top h1 { font: 600 19px/1.2 var(--display); margin: 0; }
 header.top h1 a { color: var(--ink); }
+.tabs { display: flex; gap: 2px; align-self: stretch; margin: -9px 0; }
+.tabs a { display: flex; align-items: center; padding: 0 12px; color: var(--muted); border-bottom: 2px solid transparent; }
+.tabs a:hover { color: var(--ink); text-decoration: none; }
+.tabs a[aria-current] { color: var(--accent); font-weight: 500; border-bottom-color: var(--accent); }
+@media (max-width: 700px) { .tabs { margin: 0; min-height: 34px; } }
 .search { flex: 1 1 220px; max-width: 420px; }
 .search input { width: 100%; padding: 6px 11px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
 .src { font-size: 12.5px; color: var(--muted); margin-left: auto; }
@@ -198,6 +203,7 @@ dialog.prop .done { font-size: 13.5px; color: var(--accent); min-height: 1.2em; 
   <header class="top">
     <button class="menu-btn" id="menu-btn" type="button" title="Categories" aria-label="Categories" aria-pressed="true">☰</button>
     <h1><a href="#" id="home-link">Ontology</a></h1>
+    <nav class="tabs" aria-label="Pages"><a href="index.html" aria-current="page">Ontology</a><a href="homonyms/index.html">Homonyms</a></nav>
     <div class="search"><input id="q" type="search" placeholder="Search…" aria-label="Search"></div>
     <div class="src" id="src"></div>
   </header>

@@ -1,13 +1,13 @@
 ---
-name: Proposer une modification de l'ontologie
-about: Ajouter une formulation, une valeur, une condition, ou corriger une fiche
+name: Suggest an edit to the ontology
+about: Add a wording, a value, a condition, or correct an entry
 labels: proposition
 ---
 
-<!-- Le plus simple : le bouton « Proposer une modification » de la page remplit ce texte pour vous. -->
+<!-- Easiest way: the "Suggest an edit" button of the page fills in this text for you. -->
 
-Fiche :
-Rubrique :
-Action : ajouter / corriger / retirer
-Proposition :
-Justification (source, exemple réel entendu) :
+Entry:
+Section:
+Action: add / correct / remove
+Suggestion:
+Reason (source, real example heard):
